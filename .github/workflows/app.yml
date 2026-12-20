@@ -6,8 +6,8 @@ on:
       - main
 
 env:
-  ACR_NAME: supervisionacr
-  ACR_LOGIN_SERVER: supervisionacr.azurecr.io
+  ACR_NAME: tnsupervisionacr
+  ACR_LOGIN_SERVER: tnsupervisionacr.azurecr.io
   AKS_RESOURCE_GROUP: rg-supervision-dev
   AKS_CLUSTER_NAME: supervision-aks
   K8S_NAMESPACE: supervision-dev
