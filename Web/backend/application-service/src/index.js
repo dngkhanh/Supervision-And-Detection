@@ -3,11 +3,13 @@ import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import appRoutes from "./routes/applicationRoutes.js";
+import { registerHttpMetrics } from "./metrics.js";
 
 dotenv.config();
 const app = express();
 
 app.use(cors());
+registerHttpMetrics(app);
 app.use(express.json());
 
 mongoose.connect(process.env.MONGO_URI)

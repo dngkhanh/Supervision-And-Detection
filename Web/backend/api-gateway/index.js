@@ -2,11 +2,13 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import { registerHttpMetrics } from "./metrics.js";
 
 dotenv.config();
 const app = express();
 
 app.use(cors());
+registerHttpMetrics(app);
 
 // health check
 app.get("/health", async (req, res) => {

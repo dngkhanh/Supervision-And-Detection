@@ -11,14 +11,20 @@ metadata:
   namespace: supervision-dev
   labels:
     app: api-gateway
+    metrics: enabled
 spec:
   type: ClusterIP
   selector:
     app: api-gateway
   ports:
     - protocol: TCP
+      name: http
       port: 3000
       targetPort: 3000
+    - protocol: TCP
+      name: metrics
+      port: 9090
+      targetPort: metrics
 
 ---
 # --- 2. USER SERVICE (ClusterIP — nội bộ) ---
@@ -29,14 +35,20 @@ metadata:
   namespace: supervision-dev
   labels:
     app: user-service
+    metrics: enabled
 spec:
   type: ClusterIP
   selector:
     app: user-service
   ports:
     - protocol: TCP
+      name: http
       port: 3001
       targetPort: 3001
+    - protocol: TCP
+      name: metrics
+      port: 9090
+      targetPort: metrics
 
 ---
 # --- 3. JOB SERVICE (ClusterIP — nội bộ) ---
@@ -47,14 +59,20 @@ metadata:
   namespace: supervision-dev
   labels:
     app: job-service
+    metrics: enabled
 spec:
   type: ClusterIP
   selector:
     app: job-service
   ports:
     - protocol: TCP
+      name: http
       port: 3002
       targetPort: 3002
+    - protocol: TCP
+      name: metrics
+      port: 9090
+      targetPort: metrics
 
 ---
 # --- 4. APPLICATION SERVICE (ClusterIP — nội bộ) ---
@@ -65,14 +83,20 @@ metadata:
   namespace: supervision-dev
   labels:
     app: application-service
+    metrics: enabled
 spec:
   type: ClusterIP
   selector:
     app: application-service
   ports:
     - protocol: TCP
+      name: http
       port: 3003
       targetPort: 3003
+    - protocol: TCP
+      name: metrics
+      port: 9090
+      targetPort: metrics
 
 ---
 # --- 5. RECOMMEND SERVICE (ClusterIP — nội bộ) ---
@@ -83,11 +107,17 @@ metadata:
   namespace: supervision-dev
   labels:
     app: recommend-service
+    metrics: enabled
 spec:
   type: ClusterIP
   selector:
     app: recommend-service
   ports:
     - protocol: TCP
+      name: http
       port: 3004
       targetPort: 3004
+    - protocol: TCP
+      name: metrics
+      port: 9090
+      targetPort: metrics

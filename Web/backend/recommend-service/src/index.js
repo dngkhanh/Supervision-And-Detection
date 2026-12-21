@@ -4,11 +4,13 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import recommendRoutes from "./routes/recommendRoutes.js";
 import { startWorker } from "./config/rabbitconfig.js";
+import { registerHttpMetrics } from "./metrics.js";
 
 dotenv.config();
 const app = express();
 startWorker();
 app.use(cors());
+registerHttpMetrics(app);
 app.use(express.json());
 
 mongoose.connect(process.env.MONGO_URI)

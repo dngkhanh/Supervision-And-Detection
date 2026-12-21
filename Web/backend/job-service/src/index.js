@@ -5,11 +5,13 @@ import mongoose from "mongoose";
 import jobRoutes from "./routes/jobRoutes.js";
 import rabbitconfig from "./config/rabbitconfig.js";
 import jobOutdatedCron from "./cron/jobOutdated.cron.js"; // 👈 THÊM DÒNG NÀY
+import { registerHttpMetrics } from "./metrics.js";
 
 dotenv.config();
 
 const app = express();
 app.use(cors());
+registerHttpMetrics(app);
 app.use(express.json());
 
 // init rabbitmq

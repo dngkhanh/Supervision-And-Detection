@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend-services
+  namespace: supervision-dev
+  labels:
+    release: REPLACE_WITH_PROMETHEUS_RELEASE
+spec:
+  namespaceSelector:
+    matchNames:
+      - supervision-dev
+  selector:
+    matchLabels:
+      metrics: enabled
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
