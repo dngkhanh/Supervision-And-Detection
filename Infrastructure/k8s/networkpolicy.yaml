@@ -210,7 +210,7 @@ spec:
       port: 53
 
 ---
-# --- 10. Egress: application-service → user-service + job-service nội bộ + MongoDB Atlas ---
+# --- 10. Egress: application-service → user-service + job-service nội bộ + MongoDB Atlas + Cloudinary (download CV) ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -230,6 +230,8 @@ spec:
       port: 3002   # job-service
     - protocol: TCP
       port: 27017  # MongoDB Atlas
+    - protocol: TCP
+      port: 443    # HTTPS (Cloudinary download CV)
   # DNS resolution
   - ports:
     - protocol: UDP
@@ -238,7 +240,7 @@ spec:
       port: 53
 
 ---
-# --- 11. Egress: user-service → job-service + application-service nội bộ + MongoDB Atlas ---
+# --- 11. Egress: user-service → job-service + application-service nội bộ + MongoDB Atlas + Cloudinary (upload/delete CV & avatar) ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -258,6 +260,8 @@ spec:
       port: 3003   # application-service
     - protocol: TCP
       port: 27017  # MongoDB Atlas
+    - protocol: TCP
+      port: 443    # HTTPS (Cloudinary API upload/delete)
   # DNS resolution
   - ports:
     - protocol: UDP

@@ -1,5 +1,5 @@
 # =============================================================
-# HPA — Horizontal Pod Autoscaler — Local (Minikube)
+# HPA — Horizontal Pod Autoscaler — Azure AKS
 #
 # Kiểm tra: kubectl get hpa -n supervision-dev
 # Test scale: kubectl run -it --rm load-generator \
