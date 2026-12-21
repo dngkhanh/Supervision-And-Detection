@@ -68,7 +68,7 @@ export const createJob = async (req, res) => {
 
     // Gửi thông báo đến toàn bộ Admin để duyệt tin
     try {
-      await fetch("http://user-service:3001/user/notification/admins", {
+      await fetch("http://user-service:3001/notification/admins", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -713,7 +713,7 @@ export const acceptJob = async (req, res) => {
 
     // 5. Gửi thông báo đến nhà tuyển dụng
     try {
-      await fetch("http://user-service:3001/user/notification", {
+      await fetch("http://user-service:3001/notification", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -771,7 +771,7 @@ export const refuseJob = async (req, res) => {
 
     // 5. Gửi thông báo đến nhà tuyển dụng kèm lý do
     try {
-      await fetch("http://user-service:3001/user/notification", {
+      await fetch("http://user-service:3001/notification", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

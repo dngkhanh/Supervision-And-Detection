@@ -8,7 +8,12 @@ const app = express();
 
 app.use(cors());
 
-// health check
+// health check 
+app.get("/healthz", (req, res) => {
+  res.status(200).send("OK");
+});
+
+// health check with orther service
 app.get("/health", async (req, res) => {
   const services = [
     { name: "user-service", url: "http://user-service:3001/health" },

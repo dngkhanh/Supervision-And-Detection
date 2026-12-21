@@ -487,7 +487,7 @@ export const getAdminUsers = async (req, res) => {
     // Fetch job counts from job-service (trying both internal docker dns and localhost fallback)
     let jobCounts = {};
     const urls = [
-      "http://job-service:3002/job/admin/user-job-counts",
+      "http://job-service:3002/admin/user-job-counts",
       "http://localhost:3002/job/admin/user-job-counts"
     ];
     for (const url of urls) {
@@ -570,7 +570,7 @@ const cleanupUserFilesAndApps = async (user) => {
 
     // 2. Gọi sang application-service để dọn dẹp các đơn ứng tuyển và CV ứng tuyển
     try {
-      const res = await fetch(`http://application-service:3003/application/admin/cleanup-user-applications/${user.user_id}`, {
+      const res = await fetch(`http://application-service:3003/admin/cleanup-user-applications/${user.user_id}`, {
         method: "DELETE"
       });
       const data = await res.json();
@@ -581,7 +581,7 @@ const cleanupUserFilesAndApps = async (user) => {
 
     // 3. Gọi sang job-service để tạm ẩn toàn bộ tin tuyển dụng của user này
     try {
-      const res = await fetch(`http://job-service:3002/job/admin/hide-user-jobs/${user.user_id}`, {
+      const res = await fetch(`http://job-service:3002/admin/hide-user-jobs/${user.user_id}`, {
         method: "PUT"
       });
       const data = await res.json();
@@ -649,7 +649,7 @@ export const unbanUser = async (req, res) => {
 
     // Tự động khôi phục toàn bộ tin tuyển dụng bị ẩn của user này khi được UNBAN
     try {
-      const res = await fetch(`http://job-service:3002/job/admin/restore-user-jobs/${user.user_id}`, {
+      const res = await fetch(`http://job-service:3002/admin/restore-user-jobs/${user.user_id}`, {
         method: "PUT"
       });
       const data = await res.json();

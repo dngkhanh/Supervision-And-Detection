@@ -2,8 +2,8 @@ import Application from "../models/application.js";
 import axios from "axios";
 import { ZipArchive } from 'archiver';
 
-const JOB_SERVICE_URL="http://job-service:3002/job";
-const USER_SERVICE_URL="http://user-service:3001/user";
+const JOB_SERVICE_URL="http://job-service:3002";
+const USER_SERVICE_URL="http://user-service:3001";
 
 export const getAllApplications = async (req, res) => {
   const apps = await Application.find();

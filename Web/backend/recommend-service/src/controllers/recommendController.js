@@ -1,6 +1,6 @@
 import Recommend from "../models/recommend.js";
 import axios from "axios";
-const JOB_SERVICE_URL = "http://job-service:3002/job"
+const JOB_SERVICE_URL = "http://job-service:3002"
 
 export const getAllRecommends = async (req, res) => {
   const recs = await Recommend.find();
