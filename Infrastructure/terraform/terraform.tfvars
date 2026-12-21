@@ -1,8 +1,8 @@
 resource_group_name = "rg-supervision-dev"
 
-location = "Southeast Asia"
+location = "East Asia"
 
-acr_name = "tttnsupervisionacr"
+acr_name = "tnsupervisionacr"
 
 aks_name = "supervision-aks"
 

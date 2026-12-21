@@ -10,7 +10,7 @@ terraform {
 
   backend "azurerm" {
     resource_group_name  = "rg-tfstate"
-    storage_account_name = "supervisiontfstate"
+    storage_account_name = "supervisiontfstated"
     container_name       = "tfstate"
     key                  = "supervision-dev.terraform.tfstate"
   }
@@ -44,10 +44,25 @@ resource "azurerm_kubernetes_cluster" "aks" {
 
   sku_tier = "Free"
 
+  node_provisioning_profile {
+    mode               = "Manual"
+    default_node_pools = "Auto"
+  }
+
   default_node_pool {
     name       = "fixedpool"
     node_count = var.fixed_node_count
     vm_size    = var.fixed_vm_size
+    # Label cho fixed pool: chứa monitoring stack + job/application service
+    node_labels = {
+      "nodepool" = "fixed"
+    }
+
+    upgrade_settings {
+      drain_timeout_in_minutes      = 30
+      max_surge                     = "10%"
+      node_soak_duration_in_minutes = 5
+    }
   }
 
   identity {
@@ -74,18 +89,21 @@ resource "azurerm_role_assignment" "acr_pull" {
 }
 
 resource "azurerm_kubernetes_cluster_node_pool" "scalable" {
-
-  name = "scalepool"
-
+  name                  = "scalepool"
   kubernetes_cluster_id = azurerm_kubernetes_cluster.aks.id
+  vm_size               = var.scalable_vm_size
+  auto_scaling_enabled  = true
+  min_count             = var.scalable_min_count
+  max_count             = var.scalable_max_count
+  mode                  = "User"
+  # Label cho scale pool: chứa các service VIP (api-gateway, user, recommend)
+  node_labels = {
+    "nodepool" = "scale"
+  }
 
-  vm_size = var.scalable_vm_size
-
-  auto_scaling_enabled = true
-
-  min_count = var.scalable_min_count
-
-  max_count = var.scalable_max_count
-
-  mode = "User"
+  upgrade_settings {
+    drain_timeout_in_minutes      = 30
+    max_surge                     = "10%"
+    node_soak_duration_in_minutes = 5
+  }
 }
