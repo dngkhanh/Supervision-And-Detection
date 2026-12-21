@@ -1,0 +1,150 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: supervision-prometheus-rules
+  namespace: monitoring
+  labels:
+    # Label 'release' này phải trùng với tên Helm release (monitoring)
+    # để Prometheus Operator nhận diện và nạp rule này
+    release: monitoring
+spec:
+  groups:
+  # =============================================================
+  # NHÓM 1: APPLICATION ALERTS (Giám sát ứng dụng trong supervision-dev)
+  # =============================================================
+  - name: supervision-application-alerts
+    rules:
+    # -------------------------------------------------------------
+    # RULE 1: Cảnh báo Pod bị quá tải CPU (>80% CPU Request)
+    # -------------------------------------------------------------
+    - alert: HighCpuUsage
+      expr: |
+        (
+          sum by (namespace, pod) (
+            rate(container_cpu_usage_seconds_total{
+              namespace="supervision-dev",
+              container!="",
+              container!="POD"
+            }[1m])
+          )
+          /
+          sum by (namespace, pod) (
+            kube_pod_container_resource_requests{
+              namespace="supervision-dev",
+              resource="cpu",
+              unit="core"
+            }
+          )
+        ) * 100 > 80
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "🔥 CẢNH BÁO: Pod {{ $labels.pod }} đang bị quá tải CPU (>80% request)!"
+        description: "Pod {{ $labels.pod }} thuộc namespace {{ $labels.namespace }} đang sử dụng CPU vượt 80% mức request cho phép."
+
+    # -------------------------------------------------------------
+    # RULE 2: Cảnh báo HPA Scale kịch trần (Max Replicas & vẫn cần thêm Pod)
+    # -------------------------------------------------------------
+    - alert: HPAReachedMaxReplicas
+      expr: |
+        (
+          kube_horizontalpodautoscaler_status_current_replicas{namespace="supervision-dev"}
+          >=
+          kube_horizontalpodautoscaler_spec_max_replicas{namespace="supervision-dev"}
+        )
+        and
+        (
+          kube_horizontalpodautoscaler_status_desired_replicas{namespace="supervision-dev"}
+          >=
+          kube_horizontalpodautoscaler_spec_max_replicas{namespace="supervision-dev"}
+        )
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "⚠️ CẢNH BÁO: HPA {{ $labels.horizontalpodautoscaler }} đã scale kịch trần!"
+        description: "HPA {{ $labels.horizontalpodautoscaler }} đã đạt số lượng Pod tối đa nhưng nhu cầu tải vẫn ở mức cao."
+
+    # -------------------------------------------------------------
+    # RULE 3: Cảnh báo Pod dùng Memory cao (>80% Memory Limit)
+    # -------------------------------------------------------------
+    - alert: HighMemoryUsage
+      expr: |
+        (
+          sum by (namespace, pod) (
+            container_memory_working_set_bytes{
+              namespace="supervision-dev",
+              container!="",
+              container!="POD"
+            }
+          )
+          /
+          sum by (namespace, pod) (
+            kube_pod_container_resource_limits{
+              namespace="supervision-dev",
+              resource="memory"
+            }
+          )
+        ) * 100 > 80
+      for: 1m
+      labels:
+        severity: warning
+      annotations:
+        summary: "⚠️ CẢNH BÁO: Pod {{ $labels.pod }} dùng bộ nhớ cao (>80% limit)!"
+        description: "Pod {{ $labels.pod }} thuộc namespace {{ $labels.namespace }} sắp chạm ngưỡng Memory Limit (nguy cơ OOMKilled)."
+
+    # -------------------------------------------------------------
+    # RULE 4: Cảnh báo Service bị sập hoàn toàn (Không còn Pod nào Ready)
+    # -------------------------------------------------------------
+    - alert: ApplicationDown
+      expr: |
+        (
+          kube_deployment_status_replicas_available{namespace="supervision-dev"} == 0
+        )
+        and on (namespace, deployment)
+        (
+          kube_deployment_spec_replicas{namespace="supervision-dev"} > 0
+        )
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "🚨 NGUY CẤP: Deployment {{ $labels.deployment }} không còn Pod nào khả dụng!"
+        description: "Toàn bộ Pod của dịch vụ {{ $labels.deployment }} đang bị sập hoặc không sẵn sàng phục vụ."
+
+    # -------------------------------------------------------------
+    # RULE 5: Cảnh báo Pod liên tục khởi động lại (CrashLoopBackOff)
+    # -------------------------------------------------------------
+    - alert: KubePodCrashLooping
+      expr: |
+        max by (namespace, pod) (
+          kube_pod_container_status_waiting_reason{
+            namespace="supervision-dev",
+            reason="CrashLoopBackOff"
+          }
+        ) == 1
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "💥 NGUY CẤP: Pod {{ $labels.pod }} đang bị CrashLoopBackOff!"
+        description: "Pod {{ $labels.pod }} thuộc namespace {{ $labels.namespace }} liên tục bị crash và khởi động lại."
+
+  # =============================================================
+  # NHÓM 2: INFRASTRUCTURE ALERTS (Giám sát hạ tầng Node & Cluster)
+  # =============================================================
+  - name: supervision-infrastructure-alerts
+    rules:
+    # -------------------------------------------------------------
+    # RULE 6: Node trong cluster rơi vào trạng thái NotReady
+    # -------------------------------------------------------------
+    - alert: KubeNodeNotReady
+      expr: |
+        kube_node_status_condition{condition="Ready", status="true"} == 0
+      for: 1m
+      labels:
+        severity: critical
+      annotations:
+        summary: "🔥 CẢNH BÁO: Node {{ $labels.node }} đang ở trạng thái NotReady!"
+        description: "Node {{ $labels.node }} không thể tiếp nhận workload hoặc đã bị mất kết nối với control plane."

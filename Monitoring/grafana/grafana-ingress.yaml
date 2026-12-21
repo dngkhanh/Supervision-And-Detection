@@ -1,0 +1,38 @@
+# =============================================================
+# Ingress cho Grafana — Monitoring namespace
+# Route: monitoring.yourdomain.com → grafana ClusterIP service
+#
+# Yêu cầu: NGINX Ingress Controller đã cài (đã có trong cluster)
+# Áp dụng: kubectl apply -f Monitoring/grafana-ingress.yaml
+# =============================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-ingress
+  namespace: monitoring
+  labels:
+    app: grafana
+    environment: azure
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    # HTTPS redirect
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: monitoring.20.239.104.161.nip.io # ← Đổi thành domain/subdomain thực của bạn
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitoring-grafana # Tên service do Helm tạo ra
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - monitoring.20.239.104.161.nip.io
+      secretName: grafana-tls-secret
