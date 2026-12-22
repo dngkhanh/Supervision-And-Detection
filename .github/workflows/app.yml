@@ -97,7 +97,9 @@ jobs:
           kubectl apply -f Infrastructure/k8s/service.yaml
           kubectl apply -f Infrastructure/k8s/hpa.yaml
           kubectl apply -f Infrastructure/k8s/networkpolicy.yaml
+          kubectl apply -f Infrastructure/k8s/backend-metrics-networkpolicy.yaml
           kubectl apply -f Infrastructure/k8s/ingress.yaml
+          kubectl apply -f Monitoring/backend-servicemonitor.yaml
 
       # Cập nhật image tag sha để AKS rolling update đúng image mới
       - name: Update image tags to current SHA
