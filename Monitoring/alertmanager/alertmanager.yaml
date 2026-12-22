@@ -1,0 +1,111 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'basskaws@gmail.com'
+  smtp_auth_username: 'basskaws@gmail.com'
+  smtp_auth_password_file: '/etc/alertmanager/secrets/alertmanager-notify-secrets/smtp-password'
+  smtp_require_tls: true
+
+inhibit_rules:
+- equal:
+  - namespace
+  - alertname
+  source_matchers:
+  - severity = critical
+  target_matchers:
+  - severity =~ warning|info
+- equal:
+  - namespace
+  - alertname
+  source_matchers:
+  - severity = warning
+  target_matchers:
+  - severity = info
+- equal:
+  - namespace
+  source_matchers:
+  - alertname = InfoInhibitor
+  target_matchers:
+  - severity = info
+- target_matchers:
+  - alertname = InfoInhibitor
+
+receivers:
+- name: "null"
+
+# Kênh 1: Telegram — Nhận cảnh báo nghiêm trọng (critical) để phản ứng nhanh
+- name: "telegram-critical"
+  telegram_configs:
+  - bot_token_file: '/etc/alertmanager/secrets/alertmanager-notify-secrets/telegram-bot-token'
+    chat_id: 5460777500
+    parse_mode: 'HTML'
+    send_resolved: true
+    message: |-
+      🚨 <b>CẢNH BÁO NGHIÊM TRỌNG (AKS)</b> 🚨
+
+      <b>Trạng thái:</b> {{ if eq .Status "firing" }}🔥 ĐANG LỖI{{ else }}✅ ĐÃ PHỤC HỒI{{ end }}
+      <b>Số lượng:</b> {{ .Alerts | len }} cảnh báo
+
+      {{ range .Alerts }}
+      ------------------------------------
+      ⚠️ <b>Alert:</b> {{ .Labels.alertname }}
+      <b>Severity:</b> {{ .Labels.severity }}
+      <b>Namespace:</b> {{ if .Labels.namespace }}{{ .Labels.namespace }}{{ else }}Cluster-wide / Không xác định{{ end }}
+      <b>Pod:</b> {{ if .Labels.pod }}{{ .Labels.pod }}{{ else }}N/A{{ end }}
+      <b>Summary:</b> {{ .Annotations.summary }}
+      <b>Description:</b> {{ .Annotations.description }}
+      {{ end }}
+
+# Kênh 2: Email — Nhận cảnh báo sớm / dung lượng (warning) và lưu vết
+- name: "email-warning"
+  email_configs:
+  - to: 'basskaws@gmail.com'
+    send_resolved: true
+    headers:
+      subject: '[{{ .Status | toUpper }}] AKS Warning: {{ .CommonLabels.alertname }}'
+    html: |-
+      <h3>{{ if eq .Status "firing" }}⚠️ CẢNH BÁO HỆ THỐNG AKS{{ else }}✅ CẢNH BÁO ĐÃ PHỤC HỒI{{ end }}</h3>
+      <p><b>Số lượng:</b> {{ .Alerts | len }} cảnh báo</p>
+      <hr>
+      {{ range .Alerts }}
+      <p>
+        <b>Alert:</b> {{ .Labels.alertname }}<br>
+        <b>Severity:</b> {{ .Labels.severity }}<br>
+        <b>Namespace:</b> {{ if .Labels.namespace }}{{ .Labels.namespace }}{{ else }}Cluster-wide / Không xác định{{ end }}<br>
+        <b>Pod:</b> {{ if .Labels.pod }}{{ .Labels.pod }}{{ else }}N/A{{ end }}<br>
+        <b>Summary:</b> {{ .Annotations.summary }}<br>
+        <b>Description:</b> {{ .Annotations.description }}
+      </p>
+      <hr>
+      {{ end }}
+
+route:
+  group_by:
+  - namespace
+  - alertname
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 1h
+  receiver: "null"
+  routes:
+  - matchers:
+    - alertname = "Watchdog"
+    receiver: "null"
+  - matchers:
+    - severity = "info"
+    receiver: "null"
+  - matchers:
+    - severity = "critical"
+    receiver: "telegram-critical"
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 30m
+  - matchers:
+    - severity = "warning"
+    receiver: "email-warning"
+    group_wait: 1m
+    group_interval: 5m
+    repeat_interval: 6h
+
+templates:
+- /etc/alertmanager/config/*.tmpl
