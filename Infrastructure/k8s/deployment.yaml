@@ -36,9 +36,11 @@ spec:
         tier: vip
     spec:
       serviceAccountName: backend-sa
+      nodeSelector:
+        nodepool: scale   # VIP: chạy trên scalepool để scale theo tải
       containers:
       - name: api-gateway
-        image: tttnsupervisionacr.azurecr.io/api-gateway:latest
+        image: tnsupervisionacr.azurecr.io/api-gateway:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -58,7 +60,7 @@ spec:
             memory: "512Mi"
         livenessProbe:
           httpGet:
-            path: /health
+            path: /healthz
             port: 3000
           initialDelaySeconds: 15
           periodSeconds: 10
@@ -98,9 +100,11 @@ spec:
         tier: vip
     spec:
       serviceAccountName: backend-sa
+      nodeSelector:
+        nodepool: scale   # VIP: chạy trên scalepool để scale theo tải
       containers:
       - name: user-service
-        image: tttnsupervisionacr.azurecr.io/user-service:latest
+        image: tnsupervisionacr.azurecr.io/user-service:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 3001
@@ -160,9 +164,11 @@ spec:
         tier: vip
     spec:
       serviceAccountName: backend-sa
+      nodeSelector:
+        nodepool: scale   # VIP: chạy trên scalepool để scale theo tải
       containers:
       - name: recommend-service
-        image: tttnsupervisionacr.azurecr.io/recommend-service:latest
+        image: tnsupervisionacr.azurecr.io/recommend-service:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 3004
@@ -226,9 +232,11 @@ spec:
         tier: standard
     spec:
       serviceAccountName: backend-sa
+      nodeSelector:
+        nodepool: fixed   # Standard: chạy cố định trên fixedpool
       containers:
       - name: job-service
-        image: tttnsupervisionacr.azurecr.io/job-service:latest
+        image: tnsupervisionacr.azurecr.io/job-service:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 3002
@@ -288,9 +296,11 @@ spec:
         tier: standard
     spec:
       serviceAccountName: backend-sa
+      nodeSelector:
+        nodepool: fixed   # Standard: chạy cố định trên fixedpool
       containers:
       - name: application-service
-        image: tttnsupervisionacr.azurecr.io/application-service:latest
+        image: tnsupervisionacr.azurecr.io/application-service:latest
         imagePullPolicy: Always
         ports:
         - containerPort: 3003
