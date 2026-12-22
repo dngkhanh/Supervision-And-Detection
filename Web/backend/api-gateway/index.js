@@ -10,6 +10,11 @@ const app = express();
 app.use(cors());
 registerHttpMetrics(app);
 
+// health check 
+app.get("/healthz", (req, res) => {
+  res.status(200).send("OK");
+});
+
 // health check
 app.get("/health", async (req, res) => {
   const services = [
