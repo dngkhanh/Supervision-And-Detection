@@ -4,7 +4,7 @@ metadata:
   name: backend-services
   namespace: supervision-dev
   labels:
-    release: REPLACE_WITH_PROMETHEUS_RELEASE
+    release: monitoring
 spec:
   namespaceSelector:
     matchNames:
