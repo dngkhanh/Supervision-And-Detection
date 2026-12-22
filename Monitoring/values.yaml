@@ -1,23 +1,31 @@
 # ============================================================
 # Helm Values for kube-prometheus-stack
 # Chart: prometheus-community/kube-prometheus-stack
+#
+# nodeSelector: nodepool=fixed
+#   → Toàn bộ monitoring stack chạy trên fixedpool cùng với job và application service
+#   → Các app pods nhóm VIP chạy trên scalepool (khai báo trong deployment.yaml)
 # ============================================================
 
 # Prometheus configuration
 prometheus:
   prometheusSpec:
+    # Chỉ chạy trên Node có label nodepool=fixed (fixedpool)
+    nodeSelector:
+      nodepool: fixed
+
     # Data retention duration
     retention: 7d
-    
+
     # Persistent storage for Prometheus data
-    storageSpec:
-      volumeClaimTemplate:
-        spec:
-          accessModes: ["ReadWriteOnce"]
-          resources:
-            requests:
-              storage: 10Gi
-    
+    # storageSpec:
+    #   volumeClaimTemplate:
+    #     spec:
+    #       accessModes: ["ReadWriteOnce"]
+    #       resources:
+    #         requests:
+    #           storage: 10Gi
+
     # Resource requests/limits
     resources:
       requests:
@@ -29,31 +37,64 @@ prometheus:
 
 # Grafana configuration
 grafana:
-  # Admin credentials
-  adminPassword: admin123   # ⚠️ Change this in production
-  
-  # Expose Grafana via LoadBalancer
+  # Admin credentials — KHÔNG để plaintext ở đây
+  # Tạo secret thủ công 1 lần trước khi helm install:
+  #   kubectl create secret generic grafana-admin-secret \
+  #     --from-literal=admin-user=admin \
+  #     --from-literal=admin-password=<YOUR_STRONG_PASSWORD> \
+  #     -n monitoring
+  admin:
+    existingSecret: grafana-admin-secret
+    userKey: admin-user
+    passwordKey: admin-password
+
+  # Chỉ chạy trên Node có label nodepool=fixed (fixedpool)
+  nodeSelector:
+    nodepool: fixed
+
+  # ClusterIP thay vì LoadBalancer — dùng Ingress để expose ra ngoài
+  # LoadBalancer trên Azure tốn thêm ~$18/tháng không cần thiết
   service:
-    type: LoadBalancer
+    type: ClusterIP
     port: 80
-  
+
   # Resource requests/limits
   resources:
     requests:
       cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 300m
       memory: 256Mi
-  
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
   # Persistence for Grafana dashboards
   persistence:
-    enabled: true
+    enabled: false
     size: 1Gi
+
+  # Connect Loki
+  additionalDataSources:
+    - name: Loki
+      type: loki
+      access: proxy
+      url: http://loki-gateway.monitoring.svc.cluster.local
+      isDefault: false
+      editable: true
 
 # Alertmanager configuration
 alertmanager:
   alertmanagerSpec:
+    # Chỉ chạy trên Node có label nodepool=fixed (fixedpool)
+    nodeSelector:
+      nodepool: fixed
+
+    # Mount Secret chứa Telegram Bot Token & Gmail App Password vào /etc/alertmanager/secrets/alertmanager-notify-secrets/
+    secrets:
+      - alertmanager-notify-secrets
+
+    # Dùng Secret riêng cho alertmanager.yaml để helm upgrade không ghi đè mất cấu hình
+    configSecret: alertmanager-custom-config
+
     resources:
       requests:
         cpu: 50m
@@ -62,7 +103,8 @@ alertmanager:
         cpu: 100m
         memory: 128Mi
 
-# Node Exporter (enabled by default)
+# Node Exporter — DaemonSet, chạy trên TẤT CẢ Node (bắt buộc để collect metrics)
+# Không set nodeSelector vì cần scrape metrics từ mọi Node
 prometheus-node-exporter:
   resources:
     requests:
@@ -74,6 +116,10 @@ prometheus-node-exporter:
 
 # Kube State Metrics (enabled by default)
 kube-state-metrics:
+  # Chỉ chạy trên Node có label nodepool=fixed (fixedpool)
+  nodeSelector:
+    nodepool: fixed
+
   resources:
     requests:
       cpu: 10m
@@ -81,3 +127,24 @@ kube-state-metrics:
     limits:
       cpu: 50m
       memory: 64Mi
+
+# Tắt scrape và tắt default rules các thành phần Control Plane của AKS (do Microsoft quản lý kín, tránh báo lỗi giả KubeSchedulerDown, KubeControllerManagerDown, KubeProxyDown)
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+defaultRules:
+  create: true
+  rules:
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+  disabled:
+    KubeControllerManagerDown: true
+    KubeSchedulerDown: true
+    KubeProxyDown: true
+
